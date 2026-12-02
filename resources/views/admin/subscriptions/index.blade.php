@@ -209,9 +209,15 @@
                   }
                 }
                 $subItems[] = ['type' => 'divider'];
+                $subItems[] = ['type' => 'title', 'label' => 'Plan'];
+                $subItems[] = [
+                  'type' => 'button',
+                  'label' => 'Upgrade / Downgrade Plan',
+                  'onclick' => 'openChangePlanModal('.((int) $s->id).', '.((int) $s->plan_id).', '.json_encode($s->billing_cycle === 'annual' ? 'annual' : 'monthly').', '.json_encode($s->restaurant->name ?? 'Restaurant').', '.json_encode($s->plan?->name ?? 'Current plan').', '.((int) ($s->plan?->display_order ?? 0)).')',
+                ];
                 if ($s->restaurant) {
                   $subItems[] = [
-                    'label' => 'Record Payment (renew / change plan)',
+                    'label' => 'Record Payment (renew)',
                     'url' => route('admin.payments.index', ['manual' => 1, 'restaurant_id' => $s->restaurant_id]),
                   ];
                   $subItems[] = [
@@ -235,7 +241,170 @@
     {{ $subscriptions->links() }}
   @endif
 </div>
+
+<div class="modal-overlay" id="changePlanModal" aria-hidden="true">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="changePlanTitle">
+    <div class="modal-header">
+      <h3 class="modal-title" id="changePlanTitle">Upgrade / Downgrade Plan</h3>
+      <button type="button" class="modal-close" onclick="closeChangePlanModal()" aria-label="Close">&times;</button>
+    </div>
+    <form method="post" id="changePlanForm" action="">
+      @csrf
+      @method('PATCH')
+      <input type="hidden" name="action" value="change_plan">
+      <div class="modal-body">
+        <p class="change-plan-context" id="changePlanContext">Select a new plan for this restaurant.</p>
+        <div class="form-group">
+          <label class="form-label" for="change_plan_id">Plan</label>
+          <select id="change_plan_id" name="plan_id" class="form-select" required>
+            <option value="">Select plan</option>
+            @foreach($plans as $plan)
+              @if($plan->is_active)
+                <option value="{{ $plan->id }}" data-order="{{ (int) $plan->display_order }}">{{ $plan->name }}</option>
+              @endif
+            @endforeach
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="change_billing_cycle">Billing cycle</label>
+          <select id="change_billing_cycle" name="billing_cycle" class="form-select" required>
+            <option value="monthly">Monthly</option>
+            <option value="annual">Annual</option>
+          </select>
+        </div>
+        <p class="change-plan-note" id="changePlanNote">This applies immediately and does not record a payment. Use Record Payment if you need to renew paid time.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeChangePlanModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="changePlanSubmit">Save Plan Change</button>
+      </div>
+    </form>
+  </div>
+</div>
 @endsection
 @push('head')
 <link rel="stylesheet" href="{{ asset('legacy/css/pages/admin-subscriptions.css') }}">
+<style>
+.modal-overlay{display:none;position:fixed;inset:0;z-index:80;background:rgba(15,23,42,.45);align-items:center;justify-content:center;padding:16px}
+.modal-overlay.active{display:flex}
+.modal-box{width:100%;max-width:440px;background:#fff;border-radius:12px;box-shadow:0 20px 50px rgba(15,23,42,.2);overflow:hidden}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid #e5e7eb}
+.modal-title{margin:0;font-size:1.05rem;font-weight:700}
+.modal-close{border:0;background:transparent;font-size:1.5rem;line-height:1;cursor:pointer;color:#6b7280}
+.modal-body{padding:18px}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;padding:14px 18px;border-top:1px solid #e5e7eb}
+.change-plan-context{margin:0 0 14px;font-size:.9rem;color:#374151}
+.change-plan-note{margin:8px 0 0;font-size:.8rem;color:#6b7280;line-height:1.4}
+.form-group{margin-bottom:14px}
+.form-label{display:block;margin-bottom:6px;font-size:.85rem;font-weight:600;color:#111827}
+.form-select{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;background:#fff}
+</style>
+@endpush
+@push('scripts')
+<script>
+(function () {
+  const modal = document.getElementById('changePlanModal');
+  const form = document.getElementById('changePlanForm');
+  const planSelect = document.getElementById('change_plan_id');
+  const cycleSelect = document.getElementById('change_billing_cycle');
+  const context = document.getElementById('changePlanContext');
+  const note = document.getElementById('changePlanNote');
+  const submitBtn = document.getElementById('changePlanSubmit');
+  const updateUrlTemplate = @json(route('admin.subscriptions.update', ['subscription' => 0]));
+  let currentPlanId = null;
+  let currentCycle = 'monthly';
+  let currentPlanOrder = null;
+  let currentPlanLabel = 'Current plan';
+
+  function ensureCurrentPlanOption(planId, planName, planOrderValue) {
+    let option = planSelect.querySelector('option[value="' + String(planId) + '"]');
+    if (option) {
+      return option;
+    }
+    option = document.createElement('option');
+    option.value = String(planId);
+    option.textContent = (planName || 'Current plan') + ' (current)';
+    option.setAttribute('data-order', String(planOrderValue || 0));
+    option.setAttribute('data-ephemeral', '1');
+    planSelect.appendChild(option);
+    return option;
+  }
+
+  function clearEphemeralPlanOptions() {
+    planSelect.querySelectorAll('option[data-ephemeral="1"]').forEach(function (option) {
+      option.remove();
+    });
+  }
+
+  function planOrder(planId) {
+    const option = planSelect.querySelector('option[value="' + String(planId) + '"]');
+    return option ? Number(option.getAttribute('data-order') || 0) : 0;
+  }
+
+  function refreshNote() {
+    const nextPlanId = Number(planSelect.value || 0);
+    const nextCycle = cycleSelect.value;
+    if (!nextPlanId) {
+      note.textContent = 'This applies immediately and does not record a payment. Use Record Payment if you need to renew paid time.';
+      submitBtn.textContent = 'Save Plan Change';
+      submitBtn.disabled = true;
+      return;
+    }
+    if (nextPlanId === Number(currentPlanId) && nextCycle === currentCycle) {
+      note.textContent = 'Choose a different plan or billing cycle.';
+      submitBtn.textContent = 'Save Plan Change';
+      submitBtn.disabled = true;
+      return;
+    }
+    const nextOrder = planOrder(nextPlanId);
+    let kind = 'Plan change';
+    if (nextPlanId !== Number(currentPlanId)) {
+      kind = nextOrder > currentPlanOrder ? 'Upgrade' : (nextOrder < currentPlanOrder ? 'Downgrade' : 'Plan change');
+    } else if (nextCycle !== currentCycle) {
+      kind = nextCycle === 'annual' ? 'Move to annual' : 'Move to monthly';
+    }
+    note.textContent = kind + ' applies immediately. Paid period dates stay the same. Use Record Payment only when you need to renew paid time.';
+    submitBtn.textContent = kind === 'Upgrade' || kind === 'Downgrade' ? kind + ' Plan' : 'Save Plan Change';
+    submitBtn.disabled = false;
+  }
+
+  window.openChangePlanModal = function (subscriptionId, planId, billingCycle, restaurantName, planName, planOrderValue) {
+    if (!modal || !form) return;
+    clearEphemeralPlanOptions();
+    currentPlanId = Number(planId);
+    currentCycle = billingCycle === 'annual' ? 'annual' : 'monthly';
+    currentPlanLabel = planName || 'Current plan';
+    currentPlanOrder = Number(planOrderValue || 0);
+    ensureCurrentPlanOption(currentPlanId, currentPlanLabel, currentPlanOrder);
+    if (!currentPlanOrder) {
+      currentPlanOrder = planOrder(currentPlanId);
+    }
+    form.action = updateUrlTemplate.replace(/\/0(\/?$)/, '/' + subscriptionId + '$1');
+    planSelect.value = String(planId);
+    cycleSelect.value = currentCycle;
+    context.textContent = (restaurantName || 'Restaurant') + ' is currently on ' + currentPlanLabel + ' (' + currentCycle + ').';
+    refreshNote();
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  };
+
+  window.closeChangePlanModal = function () {
+    if (!modal) return;
+    clearEphemeralPlanOptions();
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  };
+
+  planSelect.addEventListener('change', refreshNote);
+  cycleSelect.addEventListener('change', refreshNote);
+  modal.addEventListener('click', function (event) {
+    if (event.target === modal) closeChangePlanModal();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && modal.classList.contains('active')) closeChangePlanModal();
+  });
+})();
+</script>
 @endpush

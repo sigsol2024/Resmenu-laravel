@@ -279,7 +279,7 @@ class AdminManualPaymentBillingTest extends TestCase
         );
     }
 
-    public function test_change_plan_action_is_rejected(): void
+    public function test_change_plan_action_requires_plan_and_cycle(): void
     {
         if (! $this->schemaReady()) {
             $this->markTestSkipped('Database schema not available.');
@@ -298,6 +298,7 @@ class AdminManualPaymentBillingTest extends TestCase
             'current_period_end' => now()->addMonth(),
         ]);
 
+        // Legacy payload without plan_id/billing_cycle must not silently change anything.
         $this->actingAs($ctx['admin'], 'admin')
             ->from(route('admin.subscriptions.index'))
             ->patch(route('admin.subscriptions.update', $subscription), [
@@ -305,13 +306,13 @@ class AdminManualPaymentBillingTest extends TestCase
                 'new_plan_id' => $ctx['pro_id'],
             ])
             ->assertRedirect()
-            ->assertSessionHas('error');
+            ->assertSessionHasErrors(['plan_id', 'billing_cycle']);
 
         $subscription->refresh();
         $this->assertSame($ctx['basic_id'], (int) $subscription->plan_id);
     }
 
-    public function test_subscriptions_page_has_record_payment_not_change_plan(): void
+    public function test_subscriptions_page_has_upgrade_downgrade_and_record_payment(): void
     {
         if (! $this->schemaReady()) {
             $this->markTestSkipped('Database schema not available.');
@@ -336,7 +337,8 @@ class AdminManualPaymentBillingTest extends TestCase
             ->getContent();
 
         $this->assertStringContainsString('Record Payment', $html);
-        $this->assertStringNotContainsString('Change Plan', $html);
+        $this->assertStringContainsString('Upgrade / Downgrade Plan', $html);
+        $this->assertStringContainsString('openChangePlanModal', $html);
         $this->assertStringContainsString('manual=1', $html);
         $this->assertStringContainsString('restaurant_id='.$ctx['restaurant']->id, $html);
     }
