@@ -60,8 +60,8 @@ class MenuService
     {
         $section = Section::query()
             ->where('restaurant_id', $restaurant->id)
-            ->where('slug', $sectionSlug)
             ->where('is_active', 1)
+            ->whereRaw('LOWER(slug) = ?', [strtolower($sectionSlug)])
             ->first();
 
         if (! $section) {
@@ -94,8 +94,8 @@ class MenuService
     {
         $sectionRow = Section::query()
             ->where('restaurant_id', $restaurant->id)
-            ->where('slug', $sectionSlug)
             ->where('is_active', 1)
+            ->whereRaw('LOWER(slug) = ?', [strtolower($sectionSlug)])
             ->first();
 
         if (! $sectionRow) {
@@ -104,8 +104,8 @@ class MenuService
 
         $category = Category::query()
             ->where('restaurant_id', $restaurant->id)
-            ->where('slug', $categorySlug)
             ->where('is_active', 1)
+            ->whereRaw('LOWER(slug) = ?', [strtolower($categorySlug)])
             ->first();
 
         if (! $category) {

@@ -51,6 +51,64 @@ function t6_item_image(string $uploadBaseUrl, array $item): ?string
     return resmenu_media_url($uploadBaseUrl, 'menu-items', $item['image']);
 }
 
+/**
+ * Detect drink-like labels from section / category / item name+slug.
+ * Word-boundary matching avoids false hits like "barbecue" for "bar".
+ */
+function t6_text_suggests_drinks(string ...$parts): bool
+{
+    $hay = strtolower(trim(implode(' ', $parts)));
+    if ($hay === '') {
+        return false;
+    }
+
+    $norm = preg_replace('/[^a-z0-9]+/', ' ', $hay) ?? $hay;
+    $needles = [
+        'drink', 'drinks', 'beverage', 'beverages', 'cocktail', 'cocktails',
+        'mocktail', 'mocktails', 'wine', 'wines', 'beer', 'beers', 'spirit',
+        'spirits', 'liquor', 'liqueur', 'juice', 'juices', 'smoothie', 'smoothies',
+        'coffee', 'coffees', 'tea', 'teas', 'champagne', 'whisky', 'whiskey',
+        'vodka', 'gin', 'rum', 'soda', 'sodas', 'bar', 'bars', 'pub',
+        'hot drink', 'hot drinks', 'cold drink', 'cold drinks', 'soft drink',
+        'soft drinks', 'aperitif', 'digestif',
+    ];
+
+    foreach ($needles as $needle) {
+        if (preg_match('/\b'.preg_quote($needle, '/').'\b/', $norm) === 1) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function t6_entity_suggests_drinks(?array $entity): bool
+{
+    if (empty($entity) || ! is_array($entity)) {
+        return false;
+    }
+
+    return t6_text_suggests_drinks(
+        (string) ($entity['name'] ?? ''),
+        (string) ($entity['slug'] ?? ''),
+    );
+}
+
+/**
+ * Prefer section, then category, then the item itself.
+ * Material icon: local_bar for drinks, restaurant (fork/knife) for food.
+ */
+function t6_placeholder_icon(?array $section = null, ?array $category = null, ?array $item = null): string
+{
+    if (t6_entity_suggests_drinks($section)
+        || t6_entity_suggests_drinks($category)
+        || t6_entity_suggests_drinks($item)) {
+        return 'local_bar';
+    }
+
+    return 'restaurant';
+}
+
 function t6_item_anchor(array $item): string
 {
     if (! empty($item['slug'])) {

@@ -55,14 +55,15 @@ Route::get('/order-payment/callback/{gateway}', \App\Http\Controllers\Public\Ord
 Route::get('/restaurant/{slug}', [MenuController::class, 'show'])->name('public.menu');
 Route::get('/restaurant/{slug}/{section}/{category}', [MenuController::class, 'show'])
     ->name('public.menu.category')
-    ->where(['section' => '[a-z0-9-]+', 'category' => '[a-z0-9-]+']);
+    // Allow A-Z: legacy unique suffixes used Str::random(4) (mixed case).
+    ->where(['section' => '[A-Za-z0-9-]+', 'category' => '[A-Za-z0-9-]+']);
 Route::get('/restaurant/{slug}/{section}', [MenuController::class, 'show'])
     ->name('public.menu.section')
-    ->where('section', '[a-z0-9-]+');
+    ->where('section', '[A-Za-z0-9-]+');
 
 Route::get('/qr/{slug}', QrRedirectController::class)->name('public.qr');
 Route::get('/qr/{slug}/{section}', QrRedirectController::class)->name('public.qr.section')
-    ->where('section', '[a-z0-9-]+');
+    ->where('section', '[A-Za-z0-9-]+');
 
 Route::get('/api/qr-template-preview-image', QrTemplatePreviewController::class)
     ->middleware('throttle:120,1')
@@ -72,10 +73,10 @@ Route::get('/templates/{template}/preview', [TemplatePreviewController::class, '
     ->where('template', '[0-9]+')
     ->name('public.template.preview');
 Route::get('/templates/{template}/preview/{section}/{category}', [TemplatePreviewController::class, 'show'])
-    ->where(['template' => '[0-9]+', 'section' => '[a-z0-9-]+', 'category' => '[a-z0-9-]+'])
+    ->where(['template' => '[0-9]+', 'section' => '[A-Za-z0-9-]+', 'category' => '[A-Za-z0-9-]+'])
     ->name('public.template.preview.category');
 Route::get('/templates/{template}/preview/{section}', [TemplatePreviewController::class, 'show'])
-    ->where(['template' => '[0-9]+', 'section' => '[a-z0-9-]+'])
+    ->where(['template' => '[0-9]+', 'section' => '[A-Za-z0-9-]+'])
     ->name('public.template.preview.section');
 Route::post('/templates/preview/reservation', [TemplatePreviewController::class, 'reservationDemo'])
     ->middleware('throttle:30,1')

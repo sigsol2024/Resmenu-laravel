@@ -44,10 +44,14 @@ if (! empty($category['description'])) {
 <p class="text-center text-on-surface-variant py-xl font-body-lg">No items available in this category yet.</p>
 <?php else: ?>
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-lg">
-<?php foreach ($items as $item):
+<?php
+$t6ContextSection = $activeSection ?? null;
+$t6ContextCategory = $category;
+foreach ($items as $item):
     $img = t6_item_image($uploadBaseUrl ?? '', $item);
     $itemAvailable = ! isset($item['is_available']) || $item['is_available'];
     $canOrder = ! empty($supportsOrdering) && $itemAvailable;
+    $placeholderIcon = t6_placeholder_icon($t6ContextSection, $t6ContextCategory, $item);
 ?>
 <article id="<?php echo t6_esc(t6_item_anchor($item)); ?>" class="t6-menu-item-card t6-category-box group flex flex-col rounded-xl border border-outline-variant/10 premium-shadow overflow-hidden bg-surface-container-high scroll-mt-28" data-t6-searchable data-t6-search-text="<?php echo t6_esc(($item['name'] ?? '').' '.($item['description'] ?? '')); ?>">
 <?php if ($img): ?>
@@ -56,7 +60,7 @@ if (! empty($category['description'])) {
 </div>
 <?php else: ?>
 <div class="relative h-44 md:h-52 lg:h-56 shrink-0 flex items-center justify-center border-b border-primary/10 bg-gradient-to-br from-surface-container-high via-surface-container to-surface-container-low">
-<span class="material-symbols-outlined text-primary/40 text-3xl md:text-4xl">restaurant</span>
+<span class="material-symbols-outlined text-primary/40 text-3xl md:text-4xl"><?php echo t6_esc($placeholderIcon); ?></span>
 </div>
 <?php endif; ?>
 <div class="p-4 md:p-5 flex flex-col flex-1">

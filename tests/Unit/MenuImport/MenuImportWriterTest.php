@@ -181,7 +181,7 @@ class MenuImportWriterTest extends TestCase
         $new = DB::table('categories')->where('id', '!=', $foodPasta)->first();
         $this->assertSame('Pasta', $new->name);
         $this->assertEquals($specials, $new->section_id);
-        $this->assertMatchesRegularExpression('/^pasta-[A-Za-z0-9]{4}$/', $new->slug);
+        $this->assertMatchesRegularExpression('/^pasta-[a-z0-9]{4}$/', $new->slug);
         $this->assertEquals($food, DB::table('categories')->find($foodPasta)->section_id);
         $this->assertEquals($new->id, DB::table('menu_items')->where('name', 'Carbonara')->value('category_id'));
     }
@@ -198,7 +198,7 @@ class MenuImportWriterTest extends TestCase
         $this->assertCount(2, $categories);
         $this->assertNotEquals($categories[0]->section_id, $categories[1]->section_id);
         $this->assertSame('main-course', $categories[0]->slug);
-        $this->assertMatchesRegularExpression('/^main-course-[A-Za-z0-9]{4}$/', $categories[1]->slug);
+        $this->assertMatchesRegularExpression('/^main-course-[a-z0-9]{4}$/', $categories[1]->slug);
 
         $items = DB::table('menu_items')->orderBy('id')->get();
         $this->assertCount(2, $items);
@@ -226,7 +226,7 @@ class MenuImportWriterTest extends TestCase
 
         $this->assertSame($expected, $slugs->forSection(1, '🍕🍕'));
         DB::table('sections')->insert(['restaurant_id' => 1, 'name' => 'x', 'slug' => $expected]);
-        $this->assertMatchesRegularExpression('/^'.preg_quote($expected, '/').'-[A-Za-z0-9]{4}$/', $slugs->forSection(1, '🍕🍕'));
+        $this->assertMatchesRegularExpression('/^'.preg_quote($expected, '/').'-[a-z0-9]{4}$/', $slugs->forSection(1, '🍕🍕'));
         $this->assertSame($expected, $slugs->forSection(2, '🍕🍕'));
     }
 

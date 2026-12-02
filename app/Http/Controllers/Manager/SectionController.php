@@ -160,7 +160,7 @@ class SectionController extends Controller
         $slug = Str::slug($data['name']);
         if (Section::query()->where('restaurant_id', $restaurantId)->where('slug', $slug)
             ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))->exists()) {
-            $slug .= '-'.Str::random(4);
+            $slug .= '-'.Str::lower(Str::random(4));
         }
 
         $order = $request->input('display_order');

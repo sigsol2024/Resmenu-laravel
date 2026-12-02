@@ -43,6 +43,7 @@ $sectionHeroUrl = ! empty($section) ? t6_section_image($uploadBaseUrl ?? '', $se
     $grid = t6_section_category_grid_class($i);
     $gridClass = $grid['class'];
     $isLarge = $grid['isLarge'];
+    $placeholderIcon = t6_placeholder_icon($section, $cat);
 ?>
 <a href="<?php echo t6_esc($catUrl); ?>" class="<?php echo $gridClass; ?> relative category-card group cursor-pointer overflow-hidden rounded-xl shadow-xl block border border-outline-variant/10 <?php echo $catImg ? 'bg-surface-container' : 't6-category-box bg-surface-container-high'; ?>" data-t6-searchable data-t6-search-text="<?php echo t6_esc($cat['name'] ?? ''); ?>">
 <?php if ($catImg): ?>
@@ -58,7 +59,7 @@ $sectionHeroUrl = ! empty($section) ? t6_section_image($uploadBaseUrl ?? '', $se
 <div class="absolute inset-0 z-0 bg-gradient-to-br from-surface-container-high via-surface-container to-surface-container-low opacity-90"></div>
 <div class="absolute inset-0 z-10 border border-primary/10 rounded-xl pointer-events-none"></div>
 <div class="relative z-20 h-full flex flex-col justify-center items-center text-center p-3 md:p-6">
-<span class="material-symbols-outlined text-primary/40 text-2xl md:text-4xl mb-1 md:mb-2">restaurant</span>
+<span class="material-symbols-outlined text-primary/40 text-2xl md:text-4xl mb-1 md:mb-2"><?php echo t6_esc($placeholderIcon); ?></span>
 <h3 class="rm-category-title font-headline-md md:text-headline-lg text-primary serif leading-tight"><?php echo t6_esc($cat['name'] ?? ''); ?></h3>
 <?php if (! empty($cat['description'])): ?>
 <p class="rm-description font-body-sm text-on-surface-variant mt-1 line-clamp-2 max-w-[160px] md:max-w-xs"><?php echo t6_esc($cat['description']); ?></p>

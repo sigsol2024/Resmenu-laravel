@@ -217,7 +217,7 @@ class MenuItemController extends Controller
             ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
             ->exists();
         if ($exists) {
-            $slug .= '-'.Str::random(4);
+            $slug .= '-'.Str::lower(Str::random(4));
         }
 
         TenantScope::assertCategoryBelongsToRestaurant((int) $data['category_id'], $restaurantId);

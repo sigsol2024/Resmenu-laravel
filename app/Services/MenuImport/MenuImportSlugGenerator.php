@@ -46,7 +46,7 @@ final class MenuImportSlugGenerator
             if (++$attempts > self::MAX_ATTEMPTS) {
                 throw new RuntimeException("Could not generate a unique slug for \"{$name}\".");
             }
-            $slug = $base.'-'.Str::random(4);
+            $slug = $base.'-'.Str::lower(Str::random(4));
         }
 
         return $slug;

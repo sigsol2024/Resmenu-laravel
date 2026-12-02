@@ -203,7 +203,7 @@ class CategoryController extends Controller
             ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
             ->exists();
         if ($exists) {
-            $slug .= '-'.Str::random(4);
+            $slug .= '-'.Str::lower(Str::random(4));
         }
 
         TenantScope::assertSectionBelongsToRestaurant((int) $data['section_id'], $restaurantId);
