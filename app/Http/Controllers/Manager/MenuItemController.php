@@ -32,7 +32,7 @@ class MenuItemController extends Controller
 
         $query = MenuItem::query()
             ->where('restaurant_id', $restaurantId)
-            ->with('category')
+            ->with('category.section')
             ->orderBy(Section::select('sections.display_order')
                 ->join('categories', 'categories.section_id', '=', 'sections.id')
                 ->whereColumn('categories.id', 'menu_items.category_id'))

@@ -255,7 +255,14 @@
                             <span class="{{ ($itemMeta['is_plan_hidden'] ?? false) ? 'plan-hidden-name' : '' }}">{{ $item->name }}</span>
                             @include('partials.manager.plan-limit-hint', ['meta' => $itemMeta, 'subscription' => $subscription, 'isCategory' => false])
                         </td>
-                        <td>{{ $item->category->name ?? '—' }}</td>
+                        <td>
+                            <div class="mi-cat-cell">
+                                <span class="mi-cat-name">{{ $item->category->name ?? '—' }}</span>
+                                @if($item->category?->section?->name)
+                                    <span class="mi-section-sub">{{ $item->category->section->name }}</span>
+                                @endif
+                            </div>
+                        </td>
                         <td>{{ \App\Support\PriceFormatter::format($item->price) }}</td>
                         <td>{{ $item->display_order }}</td>
                         <td>
@@ -307,7 +314,12 @@
                             <div class="mi-name {{ ($itemMeta['is_plan_hidden'] ?? false) ? 'plan-hidden-name' : '' }}">{{ $item->name }}</div>
                             @include('partials.manager.plan-limit-hint', ['meta' => $itemMeta, 'subscription' => $subscription, 'isCategory' => false])
                             <div class="mi-meta">
-                                <span>{{ $item->category->name ?? '—' }}</span>
+                                <span class="mi-cat-cell">
+                                    <span class="mi-cat-name">{{ $item->category->name ?? '—' }}</span>
+                                    @if($item->category?->section?->name)
+                                        <span class="mi-section-sub">{{ $item->category->section->name }}</span>
+                                    @endif
+                                </span>
                                 <span class="mi-dot">•</span>
                                 <span>{{ \App\Support\PriceFormatter::format($item->price) }}</span>
                             </div>
