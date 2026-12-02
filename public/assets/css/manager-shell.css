@@ -148,6 +148,7 @@ body{
 :root{
   --sidebar-rail-width:72px;
   --sidebar-open-width:256px;
+  --shell-topbar-height:5.25rem;
 }
 
 .sidebar-modern{
@@ -181,9 +182,13 @@ body{
   display:flex;
   align-items:center;
   justify-content:space-between;
-  padding:20px;
-  border-bottom:1px solid #e2e8f0;
-  background:rgba(248,250,252,0.6);
+  height:var(--shell-topbar-height);
+  min-height:var(--shell-topbar-height);
+  padding:0 12px;
+  border-bottom:1px solid rgba(15,23,42,0.1);
+  background:#fff;
+  flex-shrink:0;
+  box-sizing:border-box;
 }
 
 .sidebar-logo-wrapper{
@@ -262,7 +267,7 @@ body{
 .app:not(.is-sidebar-open) .sidebar-header-modern,
 .sidebar-modern:not(.is-open) .sidebar-header-modern{
   justify-content:center;
-  padding:16px 10px;
+  padding:0 8px;
 }
 
 .app:not(.is-sidebar-open) .sidebar-logo-wrapper,
@@ -273,16 +278,17 @@ body{
 .app.is-sidebar-open .sidebar-header-modern,
 .sidebar-modern.is-open .sidebar-header-modern{
   justify-content:space-between;
+  padding:0 12px;
 }
 
 .collapse-btn-modern{
   display:inline-flex;
   align-items:center;
   justify-content:center;
-  width:40px;
-  height:40px;
+  width:48px;
+  height:48px;
   padding:0;
-  border-radius:10px;
+  border-radius:12px;
   border:none;
   background:#f1f5f9;
   cursor:pointer;
@@ -324,6 +330,27 @@ body{
 
 body.sidebar-drawer-open{
   overflow:hidden;
+}
+
+.sidebar-tooltip{
+  position:fixed;
+  z-index:80;
+  display:none;
+  max-width:14rem;
+  padding:0.45rem 0.7rem;
+  border-radius:0.5rem;
+  background:#0f172a;
+  color:#fff;
+  font-size:12px;
+  font-weight:600;
+  line-height:1.3;
+  box-shadow:0 10px 24px rgba(15,23,42,0.28);
+  pointer-events:none;
+  white-space:nowrap;
+}
+
+.sidebar-tooltip.is-visible{
+  display:block;
 }
 
 /* ===== SEARCH ===== */
@@ -369,31 +396,17 @@ body.sidebar-drawer-open{
 /* ===== NAVIGATION ===== */
 .sidebar-nav{
   flex:1;
-  padding:12px 10px;
+  min-height:0;
+  padding:12px 10px 16px;
   overflow-y:auto;
-  scrollbar-width:auto;
-  scrollbar-color:rgba(15,23,42,0.45) rgba(15,23,42,0.06);
+  scrollbar-width:none;
+  -ms-overflow-style:none;
 }
 
 .sidebar-nav::-webkit-scrollbar{
-  width:10px;
-}
-
-.sidebar-nav::-webkit-scrollbar-track{
-  background:rgba(15,23,42,0.06);
-  border-radius:999px;
-}
-
-.sidebar-nav::-webkit-scrollbar-thumb{
-  background:rgba(15,23,42,0.4);
-  border-radius:999px;
-  border:2px solid transparent;
-  background-clip:padding-box;
-}
-
-.sidebar-nav::-webkit-scrollbar-thumb:hover{
-  background:rgba(15,23,42,0.55);
-  background-clip:padding-box;
+  display:none;
+  width:0;
+  height:0;
 }
 
 .nav-list{
@@ -762,14 +775,110 @@ body.sidebar-drawer-open{
 /* ===== HEADER ===== */
 .header{
   background:#fff;
-  padding:14px 20px;
+  height:var(--shell-topbar-height);
+  min-height:var(--shell-topbar-height);
+  padding:0 20px;
   display:flex;
   align-items:center;
   justify-content:space-between;
-  box-shadow:0 1px 4px rgba(0,0,0,.06);
+  gap:16px;
+  border-bottom:1px solid rgba(15,23,42,0.1);
+  box-shadow:none;
   position:sticky;
   top:0;
   z-index:20;
+  box-sizing:border-box;
+}
+
+.header-left{
+  display:flex;
+  align-items:center;
+  min-width:0;
+  flex:1;
+}
+
+.header-user{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+}
+
+.header-user-avatar{
+  width:40px;
+  height:40px;
+  border-radius:12px;
+  background:#e2e8f0;
+  color:#334155;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:0.875rem;
+  font-weight:700;
+  flex-shrink:0;
+}
+
+.header-user-copy{
+  min-width:0;
+}
+
+.header-user-name,
+.header-user-role{
+  margin:0;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.header-user-name{
+  font-size:0.875rem;
+  font-weight:600;
+  color:#0f172a;
+}
+
+.header-user-role{
+  font-size:0.75rem;
+  font-weight:500;
+  color:rgba(15,23,42,0.55);
+}
+
+.header-icon-btn{
+  width:40px;
+  height:40px;
+  border-radius:12px;
+  border:1px solid rgba(15,23,42,0.12);
+  background:#fff;
+  color:#0f172a;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  text-decoration:none;
+  cursor:pointer;
+  transition:background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.header-icon-btn svg{
+  width:20px;
+  height:20px;
+}
+
+.header-icon-btn:hover{
+  background:#f3f4f6;
+}
+
+.header-icon-btn--danger{
+  color:#dc2626;
+}
+
+.header-icon-btn--danger:hover{
+  background:#fef2f2;
+  border-color:rgba(220,38,38,0.25);
+  color:#b91c1c;
+}
+
+.header-logout-form{
+  display:inline-flex;
+  margin:0;
 }
 
 .mobile-toggle{
@@ -783,7 +892,10 @@ body.sidebar-drawer-open{
 
 .header-title{
   font-weight:600;
-  font-size:1.1rem;
+  font-size:1.05rem;
+  text-align:center;
+  flex:1;
+  min-width:0;
 }
 
 .restaurant-name{
@@ -794,7 +906,9 @@ body.sidebar-drawer-open{
 .header-actions{
   display:flex;
   align-items:center;
-  gap:12px;
+  gap:8px;
+  flex:1;
+  justify-content:flex-end;
 }
 
 .btn-view-menu{
@@ -1084,7 +1198,11 @@ main{
 
   .app.is-sidebar-open .sidebar-header-modern{
     justify-content:space-between;
-    padding:16px 16px;
+    padding:0 12px;
+  }
+
+  .header-user-copy{
+    display:none;
   }
   
   /* Header mobile adjustments */
@@ -1093,37 +1211,39 @@ main{
     top:0;
     left:0;
     right:0;
-    padding:12px 16px;
-    padding-left:52px; /* Space for hamburger */
+    height:var(--shell-topbar-height);
+    min-height:var(--shell-topbar-height);
+    padding:0 12px 0 52px;
     z-index:20;
     flex-wrap:nowrap;
     align-items:center;
     gap:10px;
-    min-height:56px;
   }
 
-  /* Keep a clean single-row header on mobile */
-  .header > div:first-child{ display:none; } /* placeholder */
-  
+  .header-left{
+    display:none;
+  }
+
   .header-actions{
     margin-left:auto;
     width:auto;
-    order:unset;
+    flex:0 0 auto;
     justify-content:flex-end;
     gap:8px;
   }
-  
+
   .header-title{
     font-size:1rem;
     position:absolute;
     left:50%;
     top:50%;
     transform:translate(-50%, -50%);
-    max-width:calc(100% - 52px - 16px - 56px); /* left hamburger + padding + right icon space */
+    max-width:calc(100% - 52px - 16px - 100px);
     white-space:nowrap;
     overflow:hidden;
     text-overflow:ellipsis;
     text-align:center;
+    flex:none;
   }
 
   .btn-view-menu{

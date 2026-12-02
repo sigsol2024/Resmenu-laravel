@@ -6,6 +6,11 @@
   var hamburger = document.querySelector('.mobile-hamburger');
   var toggleBtn = document.querySelector('.collapse-btn-modern');
   var lastDesktop = null;
+  var tooltip = document.createElement('div');
+
+  tooltip.className = 'sidebar-tooltip';
+  tooltip.setAttribute('role', 'tooltip');
+  document.body.appendChild(tooltip);
 
   function isDesktop() {
     return window.matchMedia('(min-width: 769px)').matches;
@@ -13,6 +18,22 @@
 
   function isOpen() {
     return !!(app && app.classList.contains('is-sidebar-open'));
+  }
+
+  function hideTooltip() {
+    tooltip.classList.remove('is-visible');
+    tooltip.textContent = '';
+  }
+
+  function showTooltip(target) {
+    if (isOpen() || !isDesktop()) return;
+    var label = target.getAttribute('data-tooltip');
+    if (!label) return;
+    var rect = target.getBoundingClientRect();
+    tooltip.textContent = label;
+    tooltip.classList.add('is-visible');
+    tooltip.style.left = (rect.right + 12) + 'px';
+    tooltip.style.top = (rect.top + (rect.height / 2) - (tooltip.offsetHeight / 2)) + 'px';
   }
 
   function syncToggle(open) {
@@ -28,6 +49,7 @@
       overlay.setAttribute('aria-hidden', (!open || isDesktop()) ? 'true' : 'false');
     }
     document.body.classList.toggle('sidebar-drawer-open', open && !isDesktop());
+    if (open) hideTooltip();
   }
 
   function closeNavGroups() {
@@ -67,7 +89,6 @@
     var group = button && button.closest('.nav-group');
     if (!group) return;
 
-    // Opening from the closed rail: expand first, then open this group only.
     if (!isOpen()) {
       setSidebarOpen(true);
       closeNavGroups();
@@ -103,7 +124,23 @@
     if (event.key === 'Escape') setSidebarOpen(false);
   });
 
+  if (sidebar) {
+    sidebar.addEventListener('mouseover', function (event) {
+      var target = event.target.closest('[data-tooltip]');
+      if (!target || !sidebar.contains(target)) return;
+      showTooltip(target);
+    });
+    sidebar.addEventListener('mouseout', function (event) {
+      var target = event.target.closest('[data-tooltip]');
+      if (!target) return;
+      if (event.relatedTarget && target.contains(event.relatedTarget)) return;
+      hideTooltip();
+    });
+    sidebar.addEventListener('scroll', hideTooltip, true);
+  }
+
   window.addEventListener('resize', function () {
+    hideTooltip();
     var desktop = isDesktop();
     if (lastDesktop === null) {
       lastDesktop = desktop;
@@ -115,7 +152,6 @@
     if (sidebar) sidebar.style.transform = '';
   });
 
-  // Every page load starts closed — never restore an expanded preference.
   lastDesktop = isDesktop();
   setSidebarOpen(false);
 })();
