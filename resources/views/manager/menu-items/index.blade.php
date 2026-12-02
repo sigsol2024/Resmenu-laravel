@@ -7,8 +7,12 @@
 @php
     $isEditing = (bool) $editItem;
     $showModal = $isEditing || $openCreateModal || $errors->any();
-    $indexParams = array_filter(['category_id' => $selectedCategoryId]);
+    $indexParams = array_filter([
+        'section_id' => $selectedSectionId ?? null,
+        'category_id' => $selectedCategoryId ?? null,
+    ]);
     $editLink = fn (int $id) => route('manager.menu-items.index', array_merge($indexParams, ['edit' => $id]));
+    $hasFilters = ! empty($selectedSectionId) || ! empty($selectedCategoryId);
     $availableChecked = filter_var(old('is_available', $editItem?->is_available ?? true), FILTER_VALIDATE_BOOLEAN);
     $formCategoryId = (int) old('category_id', $editItem->category_id ?? $selectedCategoryId ?? 0);
     $suggestedOrder = $nextDisplayOrderByCategory[$formCategoryId] ?? $nextDisplayOrder;
@@ -53,13 +57,26 @@
 
 <div class="settings-card">
     <div style="margin-bottom: 20px;">
-        <form method="GET" action="{{ route('manager.menu-items.index') }}" style="display: flex; gap: 15px; align-items: end; flex-wrap: wrap;">
-            <div style="flex: 1; min-width: 220px;">
+        <form method="GET" action="{{ route('manager.menu-items.index') }}" id="menuItemsFilterForm" style="display: flex; gap: 15px; align-items: end; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 200px;">
+                <label class="form-label" for="section_filter">Filter by Section</label>
+                <select id="section_filter" name="section_id" class="form-select">
+                    <option value="">All Sections</option>
+                    @foreach($sections as $sec)
+                        <option value="{{ $sec->id }}" @selected(($selectedSectionId ?? null) == $sec->id)>{{ $sec->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div style="flex: 1; min-width: 200px;">
                 <label class="form-label" for="category_filter">Filter by Category</label>
                 <select id="category_filter" name="category_id" class="form-select">
                     <option value="">All Categories</option>
                     @foreach($categories as $cat)
-                        <option value="{{ $cat->id }}" @selected($selectedCategoryId == $cat->id)>{{ $cat->name }}</option>
+                        <option
+                            value="{{ $cat->id }}"
+                            data-section-id="{{ $cat->section_id }}"
+                            @selected($selectedCategoryId == $cat->id)
+                        >{{ $cat->name }}</option>
                     @endforeach
                 </select>
             </div>
@@ -69,7 +86,7 @@
                 </svg>
                 Filter
             </button>
-            @if($selectedCategoryId)
+            @if($hasFilters)
                 <a href="{{ route('manager.menu-items.index') }}" class="btn btn-secondary" style="min-width: 140px;">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -105,6 +122,9 @@
                 @csrf
                 @if($isEditing)
                     @method('PUT')
+                @endif
+                @if(! empty($selectedSectionId))
+                    <input type="hidden" name="_return_section_id" value="{{ $selectedSectionId }}">
                 @endif
                 @if($selectedCategoryId)
                     <input type="hidden" name="_return_category_id" value="{{ $selectedCategoryId }}">
@@ -194,6 +214,9 @@
             <form method="POST" action="" id="deleteForm">
                 @csrf
                 @method('DELETE')
+                @if(! empty($selectedSectionId))
+                    <input type="hidden" name="_return_section_id" value="{{ $selectedSectionId }}">
+                @endif
                 @if($selectedCategoryId)
                     <input type="hidden" name="_return_category_id" value="{{ $selectedCategoryId }}">
                 @endif
@@ -415,6 +438,55 @@
             }
             orderInput.value = nextOrders[categorySelect.value] ?? fallbackOrder;
         });
+    })();
+
+    (function () {
+        const sectionFilter = document.getElementById('section_filter');
+        const categoryFilter = document.getElementById('category_filter');
+        if (!sectionFilter || !categoryFilter) {
+            return;
+        }
+
+        const allCategoryOptions = Array.from(categoryFilter.querySelectorAll('option')).map(function (option) {
+            return {
+                value: option.value,
+                label: option.textContent,
+                sectionId: option.getAttribute('data-section-id') || '',
+            };
+        });
+
+        function syncCategoryOptions(resetIfHidden) {
+            const sectionId = sectionFilter.value;
+            const previousValue = categoryFilter.value;
+            categoryFilter.innerHTML = '';
+
+            allCategoryOptions.forEach(function (option) {
+                if (option.value !== '' && sectionId && option.sectionId !== sectionId) {
+                    return;
+                }
+                const el = document.createElement('option');
+                el.value = option.value;
+                el.textContent = option.label;
+                if (option.sectionId) {
+                    el.setAttribute('data-section-id', option.sectionId);
+                }
+                categoryFilter.appendChild(el);
+            });
+
+            const stillVisible = Array.from(categoryFilter.options).some(function (option) {
+                return option.value === previousValue;
+            });
+            categoryFilter.value = stillVisible ? previousValue : '';
+            if (resetIfHidden && !stillVisible) {
+                categoryFilter.value = '';
+            }
+        }
+
+        sectionFilter.addEventListener('change', function () {
+            syncCategoryOptions(true);
+        });
+
+        syncCategoryOptions(false);
     })();
 
     @if($showModal)

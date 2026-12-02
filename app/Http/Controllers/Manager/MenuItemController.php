@@ -28,6 +28,7 @@ class MenuItemController extends Controller
     public function index(Request $request)
     {
         $restaurantId = (int) $request->attributes->get('restaurant_id');
+        $sectionId = $request->integer('section_id') ?: null;
         $categoryId = $request->integer('category_id') ?: null;
 
         $query = MenuItem::query()
@@ -43,6 +44,8 @@ class MenuItemController extends Controller
 
         if ($categoryId) {
             $query->where('category_id', $categoryId);
+        } elseif ($sectionId) {
+            $query->whereHas('category', fn ($q) => $q->where('section_id', $sectionId));
         }
 
         $items = $query->paginate(30)->withQueryString();
@@ -55,16 +58,26 @@ class MenuItemController extends Controller
                 ->first();
         }
 
+        $sections = Section::query()
+            ->where('restaurant_id', $restaurantId)
+            ->orderBy('display_order')
+            ->orderBy('name')
+            ->get();
+
         $categories = Category::query()
             ->where('restaurant_id', $restaurantId)
             ->where('is_active', 1)
+            ->orderBy(Section::select('sections.display_order')->whereColumn('sections.id', 'categories.section_id'))
+            ->orderBy('section_id')
             ->orderBy('display_order')
             ->orderBy('name')
             ->get();
 
         return view('manager.menu-items.index', [
             'items' => $items,
+            'sections' => $sections,
             'categories' => $categories,
+            'selectedSectionId' => $sectionId,
             'selectedCategoryId' => $categoryId,
             'restaurant' => Restaurant::findOrFail($restaurantId),
             'uploadUrl' => rtrim(config('resmenu.canonical_upload_url') ?: config('resmenu.upload_url'), '/'),
@@ -171,10 +184,14 @@ class MenuItemController extends Controller
     /** @param  array<string, mixed>  $extra */
     private function indexQueryParams(Request $request, array $extra = []): array
     {
+        $sectionId = $request->input('_return_section_id', $request->query('section_id'));
         $categoryId = $request->input('_return_category_id', $request->query('category_id'));
 
         return array_filter(array_merge(
-            ['category_id' => $categoryId ?: null],
+            [
+                'section_id' => $sectionId ?: null,
+                'category_id' => $categoryId ?: null,
+            ],
             $extra,
         ), fn ($value) => $value !== null && $value !== '');
     }
