@@ -1,31 +1,44 @@
 @php
     $activeId = 'dashboard';
-    $path = request()->path();
-    foreach ($layoutNavItems as $item) {
-        if (str_contains($path, trim(parse_url($item['href'], PHP_URL_PATH) ?? '', '/'))) {
-            $activeId = $item['id'];
-        }
-    }
-    if (request()->routeIs('manager.sections.*')) {
-        $activeId = 'sections';
-    }
     if (request()->routeIs('manager.dashboard')) {
         $activeId = 'dashboard';
-    }
-    if (request()->routeIs('manager.qr.*')) {
-        $activeId = 'qr-code';
-    }
-    if (request()->routeIs('manager.customization')) {
-        $activeId = 'customization';
-    }
-    if (request()->routeIs('manager.billing.payment-settings')) {
-        $activeId = 'payment-settings';
-    }
-    if (request()->routeIs('manager.billing.*') && ! request()->routeIs('manager.billing.payment-settings')) {
-        $activeId = 'billing';
-    }
-    if (request()->routeIs('manager.table-inventory.*')) {
+    } elseif (request()->routeIs('manager.menu-items.*', 'manager.menu-import.*')) {
+        $activeId = 'menu-items';
+    } elseif (request()->routeIs('manager.categories.*')) {
+        $activeId = 'categories';
+    } elseif (request()->routeIs('manager.sections.*')) {
+        $activeId = 'sections';
+    } elseif (request()->routeIs('manager.orders.*')) {
+        $activeId = 'orders';
+    } elseif (request()->routeIs('manager.bank-transfers.*')) {
+        $activeId = 'bank-transfers';
+    } elseif (request()->routeIs('manager.reservations.*')) {
+        $activeId = 'reservations';
+    } elseif (request()->routeIs('manager.table-inventory.*')) {
         $activeId = 'table-inventory';
+    } elseif (request()->routeIs('manager.qr.*')) {
+        $activeId = 'qr-code';
+    } elseif (request()->routeIs('manager.customization')) {
+        $activeId = 'customization';
+    } elseif (request()->routeIs('manager.billing.payment-settings')) {
+        $activeId = 'payment-settings';
+    } elseif (request()->routeIs('manager.billing.*')) {
+        $activeId = 'billing';
+    } elseif (request()->routeIs('manager.settings.*')) {
+        $activeId = 'settings';
+    }
+
+    $activeGroupIds = [];
+    foreach ($layoutNavItems as $navItem) {
+        if (empty($navItem['children'])) {
+            continue;
+        }
+        foreach ($navItem['children'] as $child) {
+            if (($child['id'] ?? '') === $activeId) {
+                $activeGroupIds[] = $navItem['id'];
+                break;
+            }
+        }
     }
 @endphp
 <button type="button" onclick="toggleMobile()" class="mobile-hamburger" aria-label="Toggle sidebar">
@@ -58,16 +71,75 @@
     <nav class="sidebar-nav">
         <ul class="nav-list">
             @foreach($layoutNavItems as $item)
-                <li>
-                    <a href="{{ $item['href'] }}" class="nav-item {{ $activeId === $item['id'] ? 'active' : '' }}" title="{{ $item['name'] }}">
-                        <div class="nav-icon-wrapper">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="nav-icon">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
+                @if(!empty($item['children']))
+                    @php
+                        $groupOpen = in_array($item['id'], $activeGroupIds, true);
+                        $groupBadge = $item['badge'] ?? null;
+                    @endphp
+                    <li class="nav-group {{ $groupOpen ? 'is-open' : '' }} {{ $groupOpen ? 'has-active' : '' }}" data-nav-group="{{ $item['id'] }}">
+                        <button
+                            type="button"
+                            class="nav-item nav-group-toggle {{ $groupOpen ? 'active' : '' }}"
+                            title="{{ $item['name'] }}"
+                            aria-expanded="{{ $groupOpen ? 'true' : 'false' }}"
+                            onclick="toggleNavGroup(this)"
+                        >
+                            <div class="nav-icon-wrapper">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="nav-icon">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
+                                </svg>
+                            </div>
+                            <span class="nav-text">
+                                {{ $item['name'] }}
+                                @if(!empty($groupBadge))
+                                    <span class="nav-badge">{{ $groupBadge }}</span>
+                                @endif
+                            </span>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="nav-chevron" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
                             </svg>
-                        </div>
-                        <span class="nav-text">{{ $item['name'] }}@if(!empty($item['badge']))<span class="nav-badge" style="margin-left:8px;display:inline-block;min-width:20px;padding:1px 6px;border-radius:999px;background:#dc2626;color:#fff;font-size:0.7rem;font-weight:700;line-height:1.5;text-align:center;">{{ $item['badge'] }}</span>@endif</span>
-                    </a>
-                </li>
+                        </button>
+                        <ul class="nav-submenu" @if(!$groupOpen) hidden @endif>
+                            @foreach($item['children'] as $child)
+                                <li>
+                                    <a
+                                        href="{{ $child['href'] }}"
+                                        class="nav-item nav-subitem {{ $activeId === $child['id'] ? 'active' : '' }}"
+                                        title="{{ $child['name'] }}"
+                                    >
+                                        <div class="nav-icon-wrapper">
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="nav-icon">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="{{ $child['icon'] }}" />
+                                            </svg>
+                                        </div>
+                                        <span class="nav-text">
+                                            {{ $child['name'] }}
+                                            @if(!empty($child['badge']))
+                                                <span class="nav-badge">{{ $child['badge'] }}</span>
+                                            @endif
+                                        </span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </li>
+                @else
+                    <li>
+                        <a href="{{ $item['href'] }}" class="nav-item {{ $activeId === $item['id'] ? 'active' : '' }}" title="{{ $item['name'] }}">
+                            <div class="nav-icon-wrapper">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="nav-icon">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
+                                </svg>
+                            </div>
+                            <span class="nav-text">
+                                {{ $item['name'] }}
+                                @if(!empty($item['badge']))
+                                    <span class="nav-badge">{{ $item['badge'] }}</span>
+                                @endif
+                            </span>
+                        </a>
+                    </li>
+                @endif
             @endforeach
         </ul>
     </nav>

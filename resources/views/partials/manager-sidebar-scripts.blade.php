@@ -39,6 +39,29 @@
       try { window.setCookie('sidebar_collapsed', isCollapsed ? 'true' : 'false', 365); } catch (e) {}
     };
   }
+  if (typeof window.toggleNavGroup !== 'function') {
+    window.toggleNavGroup = function (button) {
+      const sidebar = document.getElementById('sidebar');
+      const group = button && button.closest('.nav-group');
+      if (!group) return;
+
+      if (sidebar && sidebar.classList.contains('collapsed')) {
+        sidebar.classList.remove('collapsed');
+        try { window.setCookie('sidebar_collapsed', 'false', 365); } catch (e) {}
+        group.classList.add('is-open');
+        button.setAttribute('aria-expanded', 'true');
+        const submenu = group.querySelector('.nav-submenu');
+        if (submenu) submenu.hidden = false;
+        return;
+      }
+
+      const willOpen = !group.classList.contains('is-open');
+      group.classList.toggle('is-open', willOpen);
+      button.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      const submenu = group.querySelector('.nav-submenu');
+      if (submenu) submenu.hidden = !willOpen;
+    };
+  }
   (function initSidebarState() {
     const sidebar = document.getElementById('sidebar');
     if (sidebar && window.getCookie('sidebar_collapsed') === 'true') {
