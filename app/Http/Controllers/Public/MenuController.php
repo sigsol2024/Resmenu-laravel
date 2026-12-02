@@ -87,7 +87,16 @@ class MenuController extends Controller
         $singleSection = $sectionSlug !== null && $sectionSlug !== '';
 
         if ($templateId === self::TEMPLATE_SIX_ID) {
-            return $this->renderTemplateSix($request, $restaurant, $slug, $sectionSlug, $categorySlug, $templateId);
+            return $this->renderTemplateSix(
+                $request,
+                $restaurant,
+                $slug,
+                $sectionSlug,
+                $categorySlug,
+                $templateId,
+                $section,
+                $category,
+            );
         }
 
         if ($templateId === self::TEMPLATE_SEVEN_ID) {
@@ -242,6 +251,8 @@ class MenuController extends Controller
         ?string $sectionSlug,
         ?string $categorySlug,
         int $templateId,
+        ?string $requestedSection = null,
+        ?string $requestedCategory = null,
     ): Response|RedirectResponse {
         $baseUrl = url('/restaurant/'.$slug);
         $menuViewLevel = 'home';
@@ -253,10 +264,25 @@ class MenuController extends Controller
         $popularItems = [];
 
         if ($categorySlug !== null && $categorySlug !== '' && $sectionSlug !== null && $sectionSlug !== '') {
-            $result = $this->menu->categoryWithMenuInSection($restaurant, $sectionSlug, $categorySlug);
+            $result = $this->menu->resolveCategoryAliasInSection($restaurant, $sectionSlug, $categorySlug);
             if ($result === null) {
+                // Soft-land on the section page instead of a hard 404 for dead category links.
+                $sectionRow = $this->menu->sectionWithCategoriesOnlyBySlug($restaurant, $sectionSlug);
+                if ($sectionRow !== null && ! empty($sectionRow['slug'])) {
+                    return redirect()->to($baseUrl.'/'.$sectionRow['slug'], 302);
+                }
                 abort(404, 'Category not found.');
             }
+
+            $canonicalSectionSlug = (string) ($result['section']['slug'] ?? '');
+            $canonicalCategorySlug = (string) ($result['category']['slug'] ?? '');
+            $rawSection = (string) ($requestedSection ?? $sectionSlug);
+            $rawCategory = (string) ($requestedCategory ?? $categorySlug);
+            if ($canonicalSectionSlug !== '' && $canonicalCategorySlug !== ''
+                && ($rawSection !== $canonicalSectionSlug || $rawCategory !== $canonicalCategorySlug)) {
+                return redirect()->to($baseUrl.'/'.$canonicalSectionSlug.'/'.$canonicalCategorySlug, 301);
+            }
+
             $activeSection = LegacyMenuViewData::normalizeSections([$result['section']])[0];
             $activeCategory = LegacyMenuViewData::normalizeCategories([$result['category']])[0];
             $sections = [$activeSection];
@@ -266,6 +292,11 @@ class MenuController extends Controller
             $sectionRow = $this->menu->sectionWithCategoriesOnlyBySlug($restaurant, $sectionSlug);
             if ($sectionRow === null) {
                 abort(404, 'Section not found.');
+            }
+            $canonicalSectionSlug = (string) ($sectionRow['slug'] ?? '');
+            $rawSection = (string) ($requestedSection ?? $sectionSlug);
+            if ($canonicalSectionSlug !== '' && $rawSection !== $canonicalSectionSlug) {
+                return redirect()->to($baseUrl.'/'.$canonicalSectionSlug, 301);
             }
             $activeSection = LegacyMenuViewData::normalizeSections([$sectionRow])[0];
             $sections = [$activeSection];

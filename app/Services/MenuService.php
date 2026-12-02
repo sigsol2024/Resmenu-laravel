@@ -58,11 +58,7 @@ class MenuService
 
     public function sectionWithMenuBySlug(Restaurant $restaurant, string $sectionSlug): ?array
     {
-        $section = Section::query()
-            ->where('restaurant_id', $restaurant->id)
-            ->where('is_active', 1)
-            ->whereRaw('LOWER(slug) = ?', [strtolower($sectionSlug)])
-            ->first();
+        $section = $this->findActiveSectionBySlug($restaurant, $sectionSlug);
 
         if (! $section) {
             return null;
@@ -92,22 +88,12 @@ class MenuService
      */
     public function categoryWithMenuInSection(Restaurant $restaurant, string $sectionSlug, string $categorySlug): ?array
     {
-        $sectionRow = Section::query()
-            ->where('restaurant_id', $restaurant->id)
-            ->where('is_active', 1)
-            ->whereRaw('LOWER(slug) = ?', [strtolower($sectionSlug)])
-            ->first();
-
+        $sectionRow = $this->findActiveSectionBySlug($restaurant, $sectionSlug);
         if (! $sectionRow) {
             return null;
         }
 
-        $category = Category::query()
-            ->where('restaurant_id', $restaurant->id)
-            ->where('is_active', 1)
-            ->whereRaw('LOWER(slug) = ?', [strtolower($categorySlug)])
-            ->first();
-
+        $category = $this->findActiveCategoryBySlug($restaurant, $categorySlug);
         if (! $category) {
             return null;
         }
@@ -116,6 +102,99 @@ class MenuService
             return null;
         }
 
+        return $this->packCategoryInSection($restaurant, $sectionRow, $category);
+    }
+
+    /**
+     * When a category slug is stale (e.g. drinks-FiaO after a recreate became drinks-44ca),
+     * resolve the closest live category in that section so old links can 301.
+     *
+     * @return array{section: array<string, mixed>, category: array<string, mixed>}|null
+     */
+    public function resolveCategoryAliasInSection(Restaurant $restaurant, string $sectionSlug, string $categorySlug): ?array
+    {
+        $exact = $this->categoryWithMenuInSection($restaurant, $sectionSlug, $categorySlug);
+        if ($exact !== null) {
+            return $exact;
+        }
+
+        $sectionRow = $this->findActiveSectionBySlug($restaurant, $sectionSlug);
+        if (! $sectionRow) {
+            return null;
+        }
+
+        $requested = strtolower(trim($categorySlug));
+        if ($requested === '') {
+            return null;
+        }
+
+        $base = $requested;
+        if (preg_match('/^(.+)-[a-z0-9]{4}$/', $requested, $m) === 1) {
+            $base = $m[1];
+        }
+
+        $candidates = [];
+        foreach ($this->categoriesForSectionPage($restaurant->id, (int) $sectionRow->id) as $mapped) {
+            $slug = strtolower((string) ($mapped['slug'] ?? ''));
+            if ($slug === '') {
+                continue;
+            }
+
+            $slugBase = $slug;
+            if (preg_match('/^(.+)-[a-z0-9]{4}$/', $slug, $sm) === 1) {
+                $slugBase = $sm[1];
+            }
+
+            $nameSlug = strtolower(\Illuminate\Support\Str::slug((string) ($mapped['name'] ?? '')));
+            if ($slug === $requested
+                || $slug === $base
+                || $slugBase === $base
+                || ($nameSlug !== '' && ($nameSlug === $base || $nameSlug === $requested))) {
+                $candidates[] = $mapped;
+            }
+        }
+
+        if ($candidates === []) {
+            return null;
+        }
+
+        $chosen = $candidates[0];
+        $category = Category::query()
+            ->where('restaurant_id', $restaurant->id)
+            ->where('id', (int) ($chosen['id'] ?? 0))
+            ->where('is_active', 1)
+            ->first();
+
+        if (! $category) {
+            return null;
+        }
+
+        return $this->packCategoryInSection($restaurant, $sectionRow, $category);
+    }
+
+    private function findActiveSectionBySlug(Restaurant $restaurant, string $sectionSlug): ?Section
+    {
+        return Section::query()
+            ->where('restaurant_id', $restaurant->id)
+            ->where('is_active', 1)
+            ->whereRaw('LOWER(slug) = ?', [strtolower($sectionSlug)])
+            ->first();
+    }
+
+    private function findActiveCategoryBySlug(Restaurant $restaurant, string $categorySlug): ?Category
+    {
+        return Category::query()
+            ->where('restaurant_id', $restaurant->id)
+            ->where('is_active', 1)
+            ->whereRaw('LOWER(slug) = ?', [strtolower($categorySlug)])
+            ->first();
+    }
+
+    /**
+     * @return array{section: array<string, mixed>, category: array<string, mixed>}|null
+     */
+    private function packCategoryInSection(Restaurant $restaurant, Section $sectionRow, Category $category): ?array
+    {
         $mappedCategory = $this->mapCategory($category, $restaurant->id);
         if ($mappedCategory === null) {
             return null;
