@@ -427,6 +427,18 @@ body.sidebar-drawer-open{
   border-top:1px solid #e2e8f0;
 }
 
+.sidebar-footer-mobile{
+  display:none;
+  padding:10px;
+  gap:6px;
+  flex-direction:column;
+}
+
+.sidebar-footer-mobile .logout-btn{
+  width:100%;
+  min-height:44px;
+}
+
 .sidebar-profile{
   border-bottom:1px solid #e2e8f0;
   background:rgba(248,250,252,0.3);
@@ -976,6 +988,18 @@ main{
 
   .header-user-copy{
     display:none;
+  }
+
+  .header-desktop-only{
+    display:none !important;
+  }
+
+  .sidebar-footer-mobile{
+    display:flex;
+  }
+
+  .sidebar-footer-mobile .nav-text{
+    display:inline !important;
   }
 
   .header-left .btn{
