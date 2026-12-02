@@ -27,8 +27,25 @@
 @endif
 
 @if(isset($planVisibility) && $planVisibility->hasHiddenContent())
+    @php
+        $hiddenCategories = (int) ($planVisibility->summary['categories']['hidden_count'] ?? 0);
+        $hiddenMenuItems = (int) ($planVisibility->summary['menu_items']['hidden_count'] ?? 0);
+        $visibleMenuItems = (int) ($planVisibility->summary['menu_items']['visible_count'] ?? 0);
+        $menuItemLimit = $planVisibility->summary['menu_items']['limit'] ?? null;
+    @endphp
     <div class="settings-card plan-compliance-card" style="margin-bottom:24px;padding:20px;border-left:4px solid #dc2626;">
-        <h2 style="font-size:1.125rem;font-weight:700;margin:0 0 12px;">Plan Compliance</h2>
+        <h2 style="font-size:1.125rem;font-weight:700;margin:0 0 8px;">Some menu content is hidden</h2>
+        <p style="font-size:0.9375rem;color:#374151;margin:0 0 12px;">
+            @if($hiddenMenuItems > 0 && is_numeric($menuItemLimit))
+                Your plan shows {{ (int) $menuItemLimit }} menu items ({{ $visibleMenuItems }} visible now).
+                {{ $hiddenMenuItems }} {{ $hiddenMenuItems === 1 ? 'item is' : 'items are' }} saved but not shown on your public menu.
+            @elseif($hiddenMenuItems > 0)
+                {{ $hiddenMenuItems }} menu {{ $hiddenMenuItems === 1 ? 'item is' : 'items are' }} saved but not shown on your public menu.
+            @else
+                Some categories exceed your plan and are not shown on your public menu.
+            @endif
+            Upgrade to make the rest visible.
+        </p>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:12px;">
             <div>
                 <div style="font-size:0.8rem;color:#6b7280;">Visible Categories</div>
@@ -36,18 +53,18 @@
             </div>
             <div>
                 <div style="font-size:0.8rem;color:#6b7280;">Hidden Categories</div>
-                <div style="font-size:1.25rem;font-weight:700;color:#dc2626;">{{ (int)($planVisibility->summary['categories']['hidden_count'] ?? 0) }}</div>
+                <div style="font-size:1.25rem;font-weight:700;color:#dc2626;">{{ $hiddenCategories }}</div>
             </div>
             <div>
                 <div style="font-size:0.8rem;color:#6b7280;">Visible Menu Items</div>
-                <div style="font-size:1.25rem;font-weight:700;">{{ (int)($planVisibility->summary['menu_items']['visible_count'] ?? 0) }}</div>
+                <div style="font-size:1.25rem;font-weight:700;">{{ $visibleMenuItems }}</div>
             </div>
             <div>
                 <div style="font-size:0.8rem;color:#6b7280;">Hidden Menu Items</div>
-                <div style="font-size:1.25rem;font-weight:700;color:#dc2626;">{{ (int)($planVisibility->summary['menu_items']['hidden_count'] ?? 0) }}</div>
+                <div style="font-size:1.25rem;font-weight:700;color:#dc2626;">{{ $hiddenMenuItems }}</div>
             </div>
         </div>
-        <p style="font-size:0.875rem;color:#6b7280;margin:0 0 12px;">Hidden content is not deleted and returns automatically if you upgrade your plan.</p>
+        <p style="font-size:0.875rem;color:#6b7280;margin:0 0 12px;">Hidden content is not deleted. It appears automatically when you upgrade.</p>
         <a href="{{ route('manager.billing.index') }}" class="btn btn-primary" style="display:inline-block;text-decoration:none;">Upgrade Plan</a>
     </div>
 @endif

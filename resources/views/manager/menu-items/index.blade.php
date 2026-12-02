@@ -28,12 +28,20 @@
 @endif
 
 @if(isset($planVisibility) && $planVisibility->hasHiddenContent())
+    @php
+        $hiddenCategories = (int) ($planVisibility->summary['categories']['hidden_count'] ?? 0);
+        $hiddenMenuItems = (int) ($planVisibility->summary['menu_items']['hidden_count'] ?? 0);
+    @endphp
     <div class="alert alert-error plan-limit-banner">
-        <strong>Plan limits:</strong>
-        {{ (int)($planVisibility->summary['categories']['hidden_count'] ?? 0) }} categories and
-        {{ (int)($planVisibility->summary['menu_items']['hidden_count'] ?? 0) }} menu items are hidden on your public menu.
-        <a href="{{ route('manager.billing.index') }}" style="margin-left:8px;font-weight:600;">Upgrade plan</a>
-        or reduce usage. Hidden items are not deleted.
+        <strong>Some items are not showing:</strong>
+        @if($hiddenMenuItems > 0)
+            {{ $hiddenMenuItems }} menu {{ $hiddenMenuItems === 1 ? 'item exceeds' : 'items exceed' }} your plan and {{ $hiddenMenuItems === 1 ? 'is' : 'are' }} hidden on your public menu.
+        @endif
+        @if($hiddenCategories > 0)
+            {{ $hiddenCategories }} {{ $hiddenCategories === 1 ? 'category is' : 'categories are' }} also hidden.
+        @endif
+        <a href="{{ route('manager.billing.index') }}" style="margin-left:8px;font-weight:600;">Upgrade</a>
+        to show them. Hidden content is not deleted.
     </div>
 @endif
 

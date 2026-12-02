@@ -271,7 +271,7 @@ class MenuImportAnalyzerTest extends TestCase
         $this->assertFalse($analysis['can_import']);
     }
 
-    public function test_plan_limits_block_the_import(): void
+    public function test_plan_limits_warn_but_still_allow_import(): void
     {
         $this->usage['categories'] = ['used' => 1, 'limit' => 2, 'remaining' => 1, 'unlimited' => false];
         $this->usage['menu_items'] = ['used' => 9, 'limit' => 10, 'remaining' => 1, 'unlimited' => false];
@@ -281,10 +281,13 @@ class MenuImportAnalyzerTest extends TestCase
             $this->row('Food', 'Mains', 'B', '', '1', 3),
         ]);
 
-        $this->assertCount(2, $analysis['errors']);
-        $this->assertSame('Your plan allows 2 categories. You have 1, and this import would add 2 (1 over the limit). Exclude some rows or upgrade your plan.', $analysis['errors'][0]);
-        $this->assertStringContainsString('allows 10 menu items', $analysis['errors'][1]);
-        $this->assertFalse($analysis['can_import']);
+        $this->assertSame([], $analysis['errors']);
+        $this->assertTrue($analysis['can_import']);
+
+        $warningTexts = array_column($analysis['warnings'], 'text');
+        $this->assertCount(2, array_filter($warningTexts, fn ($text) => str_contains($text, 'will be saved but hidden')));
+        $this->assertTrue(collect($warningTexts)->contains(fn ($text) => str_contains($text, 'shows up to 2 categories')));
+        $this->assertTrue(collect($warningTexts)->contains(fn ($text) => str_contains($text, 'shows up to 10 menu items')));
     }
 
     public function test_updates_do_not_count_against_plan_limits(): void

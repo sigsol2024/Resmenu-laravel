@@ -96,9 +96,11 @@ final class MenuImportAnalyzer
         }
 
         $summary = $this->summarize($sections, $categories, $out);
-        $globalErrors = $this->limitErrors($restaurantId, $summary);
+        // Plan overflow never blocks import: extras are saved and hidden until upgrade.
+        // Manual create stays limited separately in MenuItemController / CategoryController.
+        $globalErrors = [];
 
-        $blocking = count($globalErrors);
+        $blocking = 0;
         foreach ($out as $entry) {
             if ($entry['errors'] !== []) {
                 $blocking++;
@@ -107,6 +109,7 @@ final class MenuImportAnalyzer
 
         $plan = $this->buildPlan($sections, $categories, $out);
         $hasChanges = $summary['sections']['new'] + $summary['categories']['new'] + $summary['items']['new'] + $summary['items']['update'] > 0;
+        $planLimitWarnings = $this->planLimitWarnings($restaurantId, $summary);
 
         $tree = [];
         foreach ($sections as $section) {
@@ -132,6 +135,7 @@ final class MenuImportAnalyzer
             $plan,
             $summary,
             $globalErrors,
+            $planLimitWarnings,
         ]));
 
         return [
@@ -142,7 +146,7 @@ final class MenuImportAnalyzer
             'attention' => $attention,
             'excluded' => $excluded,
             'errors' => $globalErrors,
-            'warnings' => $this->collectWarnings($sections, $categories, $out),
+            'warnings' => array_merge($planLimitWarnings, $this->collectWarnings($sections, $categories, $out)),
             'summary' => $summary,
             'blocking' => $blocking,
             'has_changes' => $hasChanges,
@@ -469,15 +473,15 @@ final class MenuImportAnalyzer
         return $summary;
     }
 
-    /** @return list<string> */
-    private function limitErrors(int $restaurantId, array $summary): array
+    /** @return list<array{level: string, text: string}> */
+    private function planLimitWarnings(int $restaurantId, array $summary): array
     {
-        $errors = [];
+        $warnings = [];
         $checks = [
-            'categories' => [$summary['categories']['new'], 'categories'],
-            'menu_items' => [$summary['items']['new'], 'menu items'],
+            'categories' => [$summary['categories']['new'], 'categories', 'category'],
+            'menu_items' => [$summary['items']['new'], 'menu items', 'menu item'],
         ];
-        foreach ($checks as $feature => [$adding, $label]) {
+        foreach ($checks as $feature => [$adding, $label, $singular]) {
             if ($adding <= 0) {
                 continue;
             }
@@ -487,13 +491,19 @@ final class MenuImportAnalyzer
             }
             $limit = (int) $usage['limit'];
             $used = (int) $usage['used'];
-            if ($used + $adding > $limit) {
-                $over = $used + $adding - $limit;
-                $errors[] = "Your plan allows {$limit} {$label}. You have {$used}, and this import would add {$adding} ({$over} over the limit). Exclude some rows or upgrade your plan.";
+            $totalAfter = $used + $adding;
+            if ($totalAfter <= $limit) {
+                continue;
             }
+            $hidden = $totalAfter - $limit;
+            $hiddenLabel = $hidden === 1 ? $singular : $label;
+            $warnings[] = self::msg(
+                'warning',
+                "Your plan shows up to {$limit} {$label}. You currently have {$used}, and this import would add {$adding} (total {$totalAfter}). You can still import — {$hidden} {$hiddenLabel} will be saved but hidden from your public menu until you upgrade."
+            );
         }
 
-        return $errors;
+        return $warnings;
     }
 
     /** @return array<string, mixed> */

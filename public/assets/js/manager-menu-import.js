@@ -637,7 +637,12 @@
         } else if (!a.has_changes) {
             text = 'Nothing to import: every item already exists with the same details.';
         } else {
-            text = 'Ready to import.';
+            var planWarnings = (a.warnings || []).filter(function (m) {
+                return m.level === 'warning' && String(m.text || '').indexOf('hidden from your public menu') !== -1;
+            });
+            text = planWarnings.length
+                ? 'Ready to import. Some items will be saved but hidden until you upgrade.'
+                : 'Ready to import.';
             cls = 'is-ready';
         }
         status.textContent = text;
