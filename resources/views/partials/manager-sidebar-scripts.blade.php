@@ -48,18 +48,11 @@
       if (sidebar && sidebar.classList.contains('collapsed')) {
         sidebar.classList.remove('collapsed');
         try { window.setCookie('sidebar_collapsed', 'false', 365); } catch (e) {}
-        group.classList.add('is-open');
-        button.setAttribute('aria-expanded', 'true');
-        const submenu = group.querySelector('.nav-submenu');
-        if (submenu) submenu.hidden = false;
-        return;
       }
 
       const willOpen = !group.classList.contains('is-open');
       group.classList.toggle('is-open', willOpen);
       button.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-      const submenu = group.querySelector('.nav-submenu');
-      if (submenu) submenu.hidden = !willOpen;
     };
   }
   (function initSidebarState() {

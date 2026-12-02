@@ -73,15 +73,15 @@
             @foreach($layoutNavItems as $item)
                 @if(!empty($item['children']))
                     @php
-                        $groupOpen = in_array($item['id'], $activeGroupIds, true);
+                        $groupHasActive = in_array($item['id'], $activeGroupIds, true);
                         $groupBadge = $item['badge'] ?? null;
                     @endphp
-                    <li class="nav-group {{ $groupOpen ? 'is-open' : '' }} {{ $groupOpen ? 'has-active' : '' }}" data-nav-group="{{ $item['id'] }}">
+                    <li class="nav-group {{ $groupHasActive ? 'has-active' : '' }}" data-nav-group="{{ $item['id'] }}">
                         <button
                             type="button"
-                            class="nav-item nav-group-toggle {{ $groupOpen ? 'active' : '' }}"
+                            class="nav-item nav-group-toggle {{ $groupHasActive ? 'active' : '' }}"
                             title="{{ $item['name'] }}"
-                            aria-expanded="{{ $groupOpen ? 'true' : 'false' }}"
+                            aria-expanded="false"
                             onclick="toggleNavGroup(this)"
                         >
                             <div class="nav-icon-wrapper">
@@ -99,7 +99,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
                             </svg>
                         </button>
-                        <ul class="nav-submenu" @if(!$groupOpen) hidden @endif>
+                        <ul class="nav-submenu">
                             @foreach($item['children'] as $child)
                                 <li>
                                     <a
