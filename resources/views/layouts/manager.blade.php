@@ -13,7 +13,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Inter,sans-serif;background:var(--bg);color:var(--text)}
 .app{display:flex;min-height:100vh}
-@media(min-width:769px){.sidebar-modern{transform:translateX(0)!important}.content{margin-left:312px!important}}
+@media(min-width:769px){.sidebar-modern{transform:translateX(0)!important}.content{margin-left:var(--sidebar-rail-width,72px)!important}.app.is-sidebar-open .content{margin-left:var(--sidebar-open-width,256px)!important}}
 </style>
 @stack('head')
 </head>

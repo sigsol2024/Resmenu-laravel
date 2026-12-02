@@ -1,76 +1,122 @@
 <script>
-(function() {
-  const sidebar = document.getElementById('sidebar');
-  if (sidebar && getCookie('sidebar_collapsed') === 'true') {
-    sidebar.classList.add('collapsed');
+(function () {
+  var app = document.querySelector('.app');
+  var sidebar = document.getElementById('sidebar');
+  var overlay = document.querySelector('.sidebar-overlay');
+  var hamburger = document.querySelector('.mobile-hamburger');
+  var toggleBtn = document.querySelector('.collapse-btn-modern');
+  var lastDesktop = null;
+
+  function isDesktop() {
+    return window.matchMedia('(min-width: 769px)').matches;
   }
-  function handleResize() {
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.querySelector('.sidebar-overlay');
-    const hamburger = document.querySelector('.mobile-hamburger');
-    if (window.innerWidth >= 769) {
-      if (sidebar) {
-        sidebar.classList.remove('mobile-open');
-        sidebar.style.transform = '';
-      }
-      if (overlay) overlay.classList.remove('show');
-      if (hamburger) hamburger.classList.remove('hidden');
-    } else if (sidebar) {
-      sidebar.style.transform = '';
+
+  function isOpen() {
+    return !!(app && app.classList.contains('is-sidebar-open'));
+  }
+
+  function syncToggle(open) {
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggleBtn.setAttribute('aria-label', open ? 'Close sidebar' : 'Open sidebar');
     }
+    if (hamburger) {
+      hamburger.setAttribute('aria-expanded', open ? 'true' : 'false');
+      hamburger.classList.toggle('hidden', !isDesktop() && open);
+    }
+    if (overlay) {
+      overlay.setAttribute('aria-hidden', (!open || isDesktop()) ? 'true' : 'false');
+    }
+    document.body.classList.toggle('sidebar-drawer-open', open && !isDesktop());
   }
-  handleResize();
-  window.addEventListener('resize', handleResize);
+
+  function closeNavGroups() {
+    if (!sidebar) return;
+    sidebar.querySelectorAll('.nav-group.is-open').forEach(function (group) {
+      group.classList.remove('is-open');
+      var button = group.querySelector('.nav-group-toggle');
+      if (button) button.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  function setSidebarOpen(open) {
+    if (!app || !sidebar) return;
+    app.classList.toggle('is-sidebar-open', open);
+    sidebar.classList.toggle('is-open', open);
+    sidebar.classList.toggle('mobile-open', !isDesktop() && open);
+    if (overlay) overlay.classList.toggle('show', !isDesktop() && open);
+    syncToggle(open);
+    if (!open) closeNavGroups();
+  }
+
+  function toggleSidebar(event) {
+    if (event && typeof event.stopPropagation === 'function') {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    setSidebarOpen(!isOpen());
+  }
+
+  window.toggleMobile = toggleSidebar;
+  window.toggleCollapse = toggleSidebar;
+
+  window.toggleNavGroup = function (button, event) {
+    if (event && typeof event.stopPropagation === 'function') {
+      event.stopPropagation();
+    }
+    var group = button && button.closest('.nav-group');
+    if (!group) return;
+
+    // Opening from the closed rail: expand first, then open this group only.
+    if (!isOpen()) {
+      setSidebarOpen(true);
+      closeNavGroups();
+      group.classList.add('is-open');
+      button.setAttribute('aria-expanded', 'true');
+      return;
+    }
+
+    var willOpen = !group.classList.contains('is-open');
+    closeNavGroups();
+    if (willOpen) {
+      group.classList.add('is-open');
+      button.setAttribute('aria-expanded', 'true');
+    }
+  };
+
+  if (overlay) {
+    overlay.addEventListener('click', function (event) {
+      event.stopPropagation();
+      setSidebarOpen(false);
+    });
+  }
+
+  document.addEventListener('click', function (event) {
+    if (!isOpen()) return;
+    if (sidebar && sidebar.contains(event.target)) return;
+    if (toggleBtn && toggleBtn.contains(event.target)) return;
+    if (hamburger && hamburger.contains(event.target)) return;
+    setSidebarOpen(false);
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') setSidebarOpen(false);
+  });
+
+  window.addEventListener('resize', function () {
+    var desktop = isDesktop();
+    if (lastDesktop === null) {
+      lastDesktop = desktop;
+      return;
+    }
+    if (desktop === lastDesktop) return;
+    lastDesktop = desktop;
+    setSidebarOpen(false);
+    if (sidebar) sidebar.style.transform = '';
+  });
+
+  // Every page load starts closed — never restore an expanded preference.
+  lastDesktop = isDesktop();
+  setSidebarOpen(false);
 })();
-
-function toggleMobile(){
-  const sidebar = document.getElementById('sidebar');
-  const overlay = document.querySelector('.sidebar-overlay');
-  const hamburger = document.querySelector('.mobile-hamburger');
-  if (sidebar) {
-    sidebar.classList.toggle('mobile-open');
-    sidebar.style.transform = '';
-  }
-  if (overlay) overlay.classList.toggle('show');
-  if (hamburger && sidebar) {
-    hamburger.classList.toggle('hidden', sidebar.classList.contains('mobile-open'));
-  }
-}
-
-function toggleCollapse(){
-  const sidebar = document.getElementById('sidebar');
-  if (sidebar) {
-    sidebar.classList.toggle('collapsed');
-    const isCollapsed = sidebar.classList.contains('collapsed');
-    setCookie('sidebar_collapsed', isCollapsed ? 'true' : 'false', 365);
-  }
-}
-
-function toggleNavGroup(button){
-  const sidebar = document.getElementById('sidebar');
-  const group = button && button.closest('.nav-group');
-  if (!group) return;
-
-  if (sidebar && sidebar.classList.contains('collapsed')) {
-    sidebar.classList.remove('collapsed');
-    setCookie('sidebar_collapsed', 'false', 365);
-  }
-
-  const willOpen = !group.classList.contains('is-open');
-  group.classList.toggle('is-open', willOpen);
-  button.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-}
-
-function getCookie(name) {
-  const value = `; ${document.cookie}`;
-  const parts = value.split(`; ${name}=`);
-  if (parts.length === 2) return parts.pop().split(';').shift();
-  return null;
-}
-
-function setCookie(name, value, days) {
-  const expires = new Date();
-  expires.setTime(expires.getTime() + (days * 24 * 60 * 60 * 1000));
-  document.cookie = `${name}=${value};expires=${expires.toUTCString()};path=/`;
-}
 </script>
